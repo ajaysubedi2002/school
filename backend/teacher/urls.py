@@ -5,6 +5,9 @@ from .views import (
 )
 
 urlpatterns = [
-    path('courses/',CourseContentListCreateView.as_view(),name='course-list-create'),
-    path('courses/<int:pk>/',CourseContentDetailView.as_view(),name='course-detail'),
+    # Full Path: /api/courses/
+    path('courses/', CourseContentListCreateView.as_view(), name='course-list-create'),
+    
+    # Full Path: /api/courses/<id>/
+    path('courses/<int:pk>/', CourseContentDetailView.as_view(), name='course-detail'),
 ]
