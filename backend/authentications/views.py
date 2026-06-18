@@ -8,7 +8,6 @@ from .models import TeacherProfile, StudentProfile
 from .serializers import UserSerializer, TeacherProfileSerializer, StudentProfileSerializer
 
 class ProfileAPIView(APIView):
-    # This replaces @login_required. DRF will handle authentication automatically.
     permission_classes = [IsAuthenticated]
 
     def get_profile_and_serializer_class(self, user):

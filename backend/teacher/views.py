@@ -11,7 +11,6 @@ class CourseContentDetailView(
     serializer_class = CourseContentSerializer
 
 
-
 class CourseContentListCreateView(
     generics.ListCreateAPIView
 ):

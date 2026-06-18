@@ -12,8 +12,6 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    
-    # Prefix BOTH apps with api/ so they share the same base domain structure
     path('api/', include('teacher.urls')),
     path('api/', include('authentications.urls')), 
 ]
