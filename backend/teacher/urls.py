@@ -1,10 +1,18 @@
 from django.urls import path
-from .views import (
-    CourseContentListCreateView,
-    CourseContentDetailView,
+from .views import TeacherRegistrationView
+from rest_framework_simplejwt.views import (
+    TokenObtainPairView,
+    TokenRefreshView
 )
 
 urlpatterns = [
-    path('courses/',CourseContentListCreateView.as_view(),name='course-list-create'),
-    path('courses/<int:pk>/',CourseContentDetailView.as_view(),name='course-detail'),
+
+
+
+    path(
+        "register/teacher/",
+        TeacherRegistrationView.as_view()
+    ),
+
+  
 ]

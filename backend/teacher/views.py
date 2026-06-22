@@ -1,23 +1,19 @@
+from django.shortcuts import render
 from rest_framework import generics
-from .models import CourseContent
-from .serializers import CourseContentSerializer
-from authentications.models import TeacherProfile
+from rest_framework.permissions import IsAuthenticated
+from teacher.serializers import   TeacherRegistrationSerializer
+from authentications.permissions import IsAdmin
 
 
-class CourseContentDetailView(
-    generics.RetrieveUpdateDestroyAPIView
+class TeacherRegistrationView(
+    generics.CreateAPIView
 ):
-    queryset = CourseContent.objects.all()
-    serializer_class = CourseContentSerializer
 
+    serializer_class = (
+        TeacherRegistrationSerializer
+    )
 
-
-class CourseContentListCreateView(
-    generics.ListCreateAPIView
-):
-    queryset = CourseContent.objects.all()
-    serializer_class = CourseContentSerializer
-
-    def perform_create(self, serializer):
-        teacher = TeacherProfile.objects.first()
-        serializer.save(uploaded_by=teacher)
+    permission_classes = [
+        IsAuthenticated,
+        IsAdmin
+    ]

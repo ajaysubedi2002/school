@@ -1,0 +1,11 @@
+from django.urls import path
+from .views import StudentRegistrationView
+urlpatterns = [
+
+    path(
+        "register/student/",
+        StudentRegistrationView.as_view()
+    ),
+
+  
+]

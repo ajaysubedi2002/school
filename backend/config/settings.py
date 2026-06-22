@@ -28,8 +28,16 @@ SECRET_KEY = 'django-insecure-2p9z5*^whad8k#g&9%vth#o9+rr4yyxm4iao*hksb+z8yl^_xy
 DEBUG = True
 
 ALLOWED_HOSTS = []
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://localhost:3000",
+]
 
-
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ),
+}
 # Application definition
 
 INSTALLED_APPS = [
@@ -41,12 +49,21 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'authentications',
-    "teacher"
+    "teacher",
+    "department",
+    "course",
+    "student",
+    "corsheaders",
+    "api",
+    "rest_framework_simplejwt.token_blacklist"
 ]
+
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    "corsheaders.middleware.CorsMiddleware",  # Add this at the top
+    "django.middleware.common.CommonMiddleware",
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
