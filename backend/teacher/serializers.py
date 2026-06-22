@@ -1,16 +1,24 @@
+from django.db import transaction
 from rest_framework import serializers
-from student.models import StudentProfile
+from rest_framework.validators import UniqueValidator
 from teacher.models import TeacherProfile
 from authentications.models import User
+from department.models import Department
 
 
 class TeacherRegistrationSerializer(serializers.ModelSerializer):
 
-    employee_id = serializers.CharField()
-    department_id = serializers.IntegerField()
+    password = serializers.CharField(write_only=True)
 
-    password = serializers.CharField(
-        write_only=True
+    # write_only — these live on TeacherProfile, not User
+    employee_id = serializers.CharField(
+        write_only=True,
+        validators=[UniqueValidator(queryset=TeacherProfile.objects.all())]
+    )
+    department_id = serializers.PrimaryKeyRelatedField(
+        write_only=True,
+        queryset=Department.objects.all(),
+        source="department"
     )
 
     class Meta:
@@ -23,23 +31,35 @@ class TeacherRegistrationSerializer(serializers.ModelSerializer):
             "last_name",
             "phone_number",
             "employee_id",
-            "department_id"
+            "department_id",
         ]
+        extra_kwargs = {
+            "username": {"validators": [UniqueValidator(queryset=User.objects.all())]},
+            "email":    {"validators": [UniqueValidator(queryset=User.objects.all())]},
+        }
 
     def create(self, validated_data):
-
         employee_id = validated_data.pop("employee_id")
-        department_id = validated_data.pop("department_id")
+        department  = validated_data.pop("department")   # PrimaryKeyRelatedField resolves to object
 
-        user = User.objects.create_user(
-            **validated_data,
-            role=User.Role.TEACHER
-        )
-
-        TeacherProfile.objects.create(
-            user=user,
-            employee_id=employee_id,
-            department_id=department_id
-        )
+        with transaction.atomic():
+            user = User.objects.create_user(
+                **validated_data,
+                role=User.Role.TEACHER
+            )
+            TeacherProfile.objects.create(
+                user=user,
+                employee_id=employee_id,
+                department=department,
+            )
 
         return user
+
+    def to_representation(self, instance):
+        return {
+            "id":       instance.id,
+            "username": instance.username,
+            "email":    instance.email,
+            "role":     instance.role,
+            "message":  "Teacher registration completed successfully.",
+        }
