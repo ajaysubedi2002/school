@@ -15,8 +15,7 @@ fail() { echo -e "${RED}✗ $1 — aborting${NC}"; exit 1; }
 info() { echo -e "\n${CYAN}── $1 ──${NC}"; }
 warn() { echo -e "${YELLOW}⚠ $1${NC}"; }
 
-# call <label> [curl args...]
-# Prints body, checks 2xx, returns body via stdout for capture.
+# git.
 call() {
   local label=$1; shift
   local raw body code

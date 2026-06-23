@@ -92,9 +92,7 @@ from department.models import Department
 
 class StudentRegistrationSerializer(serializers.Serializer):
     # User Account Details
-    username = serializers.CharField(
-        validators=[UniqueValidator(queryset=User.objects.all())]
-    )
+    username = serializers.CharField(required = True)
     email = serializers.EmailField(
         validators=[UniqueValidator(queryset=User.objects.all())]
     )
