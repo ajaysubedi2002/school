@@ -1,88 +1,3 @@
-# from django.db import transaction
-# from rest_framework import serializers
-# from rest_framework.validators import UniqueValidator
-# from student.models import StudentProfile
-# from authentications.models import User
-# from department.models import Department
-
-# class StudentRegistrationSerializer(serializers.Serializer):
-#     # User Account Fields
-#     username = serializers.CharField(
-#         validators=[UniqueValidator(queryset=User.objects.all())]
-#     )
-#     email = serializers.EmailField(
-#         validators=[UniqueValidator(queryset=User.objects.all())]
-#     )
-#     password = serializers.CharField(write_only=True)
-#     first_name = serializers.CharField(required=False, allow_blank=True)
-#     last_name = serializers.CharField(required=False, allow_blank=True)
-#     phone_number = serializers.CharField(required=False, allow_blank=True)
-
-#     # Student Profile Fields
-#     # CHANGED: read_only=True because the backend auto-generates this now.
-#     roll_number = serializers.CharField(read_only=True)
-#     semester = serializers.IntegerField(write_only=True)
-#     department_id = serializers.PrimaryKeyRelatedField(
-#         write_only=True,
-#         queryset=Department.objects.all(),
-#         source="department" 
-#     )
-
-#     def create(self, validated_data):
-#         # Extract profile specific fields
-#         semester = validated_data.pop("semester")
-#         department = validated_data.pop("department") 
-
-#         # Use an atomic transaction block
-#         with transaction.atomic():
-#             # 1. Create the User Account
-#             user = User.objects.create_user(
-#                 username=validated_data.get("username"),
-#                 email=validated_data.get("email"),
-#                 password=validated_data.get("password"),
-#                 first_name=validated_data.get("first_name", ""),
-#                 last_name=validated_data.get("last_name", ""),
-#                 phone_number=validated_data.get("phone_number", ""),
-#                 role=User.Role.STUDENT
-#             )
-
-#             # 2. AUTO-ASSIGN LOGIC FOR ROLL NUMBER
-#             # Example: Fetch the last student ID and increment it by 1
-#             last_student = StudentProfile.objects.order_by('id').last()
-#             next_id = (last_student.id + 1) if last_student else 1
-#             auto_roll_number = f"STU-2026-{next_id:04d}" # Generates STU-2026-0001, STU-2026-0002, etc.
-
-#             # 3. Create the attached Student Profile
-#             student_profile = StudentProfile.objects.create(
-#                 user=user,
-#                 roll_number=auto_roll_number, # Assigned here
-#                 semester=semester,
-#                 department=department
-#             )
-
-#             # Attach the profile back to the user object so `to_representation` can read it
-#             user.student_profile = student_profile
-
-#         return user
-
-#     def to_representation(self, instance):
-#         """
-#         Customized response to return the newly generated roll number.
-#         """
-#         # Safely get the roll number if the relation was attached
-#         profile = getattr(instance, 'student_profile', None)
-#         roll_number = profile.roll_number if profile else None
-
-#         return {
-#             "id": instance.id,
-#             "username": instance.username,
-#             "email": instance.email,
-#             "role": instance.role,
-#             "roll_number": roll_number, # The client sees their new auto-assigned roll number here!
-#             "message": "Student registration completed successfully."
-#         }
-
-
 from django.db import transaction
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
@@ -166,3 +81,13 @@ class StudentRegistrationSerializer(serializers.Serializer):
             "faculty": profile.faculty.name if profile and profile.faculty else None,
             "message": "Student registration completed successfully with automatic profile mapping."
         }
+
+
+
+class StudentProfileSerializer(serializers.ModelSerializer):
+    department_name = serializers.CharField(source="department.name", read_only=True)
+    faculty_name = serializers.CharField(source="faculty.name", read_only=True)
+
+    class Meta:
+        model = StudentProfile
+        fields = ["roll_number", "semester", "department_name", "faculty_name"]

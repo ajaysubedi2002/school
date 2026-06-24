@@ -9,19 +9,20 @@ from rest_framework import status
 from rest_framework.permissions import (IsAuthenticated)
 from rest_framework_simplejwt.tokens import (RefreshToken)
 
-
-# users 
-
-class MeAPIView(
-    generics.RetrieveAPIView
-):
-
+class MeAPIView(generics.RetrieveAPIView):
     serializer_class = UserSerializer
     permission_classes = [IsAuthenticated]
 
     def get_object(self):
-        return self.request.user
-    
+        user = self.request.user
+        
+        # Optimize queries depending on who is logged in
+        if user.role == "TEACHER":
+            return User.objects.select_related('teacher_profile__department').get(id=user.id)
+        elif user.role == "STUDENT":
+            return User.objects.select_related('student_profile__department', 'student_profile__faculty').get(id=user.id)
+            
+        return user
 
 class UserListAPIView(
     generics.ListAPIView

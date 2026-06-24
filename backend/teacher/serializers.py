@@ -63,3 +63,11 @@ class TeacherRegistrationSerializer(serializers.ModelSerializer):
             "role":     instance.role,
             "message":  "Teacher registration completed successfully.",
         }
+
+
+class TeacherProfileSerializer(serializers.ModelSerializer):
+    department_name = serializers.CharField(source="department.name", read_only=True)
+
+    class Meta:
+        model = TeacherProfile
+        fields = ["employee_id", "department_name", "designation", "joining_date"]
