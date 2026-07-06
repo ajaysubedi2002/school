@@ -49,12 +49,12 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'authentications',
-    "teacher",
+    "teacher.apps.TeacherConfig",
     "department",
     "course",
     "student",
     "corsheaders",
-    "api",
+    "enrollment",
     "rest_framework_simplejwt.token_blacklist"
 ]
 
@@ -132,7 +132,6 @@ TIME_ZONE = 'UTC'
 USE_I18N = True
 
 USE_TZ = True 
-AUTH_USER_MODEL = 'authentications.User'
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/

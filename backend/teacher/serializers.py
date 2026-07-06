@@ -47,11 +47,14 @@ class TeacherRegistrationSerializer(serializers.ModelSerializer):
                 **validated_data,
                 role=User.Role.TEACHER
             )
-            TeacherProfile.objects.create(
+            profile, _ = TeacherProfile.objects.get_or_create(
                 user=user,
-                employee_id=employee_id,
-                department=department,
+                defaults={"employee_id": employee_id, "department": department},
             )
+
+            profile.employee_id = employee_id
+            profile.department = department
+            profile.save(update_fields=["employee_id", "department"])
 
         return user
 

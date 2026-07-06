@@ -1,7 +1,6 @@
 from django.db import models
 from course.models import Course
 from student.models import  StudentProfile
-# Create your models here.
 class Enrollment(models.Model):
 
     class Status(models.TextChoices):
@@ -30,9 +29,10 @@ class Enrollment(models.Model):
         choices=Status.choices,
         default=Status.ACTIVE
     )
-
     class Meta:
-        unique_together = (
-            "student",
-            "course"
-        )
+            constraints = [
+                models.UniqueConstraint(
+                    fields=['student', 'course'], 
+                    name='unique_student_enrollment'
+                )
+            ]

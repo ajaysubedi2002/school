@@ -6,5 +6,7 @@ urlpatterns = [
     path('', include('authentications.urls')),
     path('', include('student.urls')),
     path('', include('department.urls')),
+    path('', include('course.urls')),
+    path('', include('enrollment.urls')),
 ]
 
