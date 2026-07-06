@@ -1,35 +1,34 @@
-import { API_BASE } from "../constants/courseConstants";
+// courses.js
+import { authFetch } from "./apiClient";
 
 export async function fetchAllCourses() {
-  const res = await fetch(`${API_BASE}/api/courses/`);
+  const res = await authFetch("/api/courses/");
   if (!res.ok) throw new Error("Failed to fetch courses");
   const data = await res.json();
   return Array.isArray(data) ? data : (data.results ?? []);
 }
 
-export async function createCourse(formData) {
-  // Do NOT set Content-Type — browser sets it automatically with the correct
-  // multipart/form-data boundary when sending FormData
-  const res = await fetch(`${API_BASE}/api/courses/`, {
+export async function createCourse(payload) {
+  const res = await authFetch("/api/courses/", {
     method: "POST",
-    body:   formData,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error("Failed to create course");
   return res.json();
 }
 
-export async function updateCourse(id, formData) {
-  // Django REST Framework doesn't support PATCH with multipart,
-  // so we use PUT here. If file isn't changed, it's simply not appended.
-  const res = await fetch(`${API_BASE}/api/courses/${id}/`, {
+export async function updateCourse(id, payload) {
+  const res = await authFetch(`/api/courses/${id}/`, {
     method: "PUT",
-    body:   formData,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error("Failed to update course");
   return res.json();
 }
 
 export async function deleteCourse(id) {
-  const res = await fetch(`${API_BASE}/api/courses/${id}/`, { method: "DELETE" });
+  const res = await authFetch(`/api/courses/${id}/`, { method: "DELETE" });
   if (!res.ok) throw new Error("Failed to delete course");
 }

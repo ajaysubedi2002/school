@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { fetchProfile } from "../api/profile"; 
-import ProfileCard from "../components/ProfileCard"; 
+import { fetchProfile } from "../api/profile";
+import ProfileCard from "../components/ProfileCard";
+import Dashboard from "./Dashboard"; // This will work perfectly now!
 
 const ProfilePage = () => {
   const [profile, setProfile] = useState(null);
@@ -12,8 +13,7 @@ const ProfilePage = () => {
       try {
         setLoading(true);
         const data = await fetchProfile();
-        console.log("Profile Data Successfully Fetched:", data);
-        setProfile(data); // <-- Save the object into your state
+        setProfile(data);
       } catch (err) {
         setError(err.message || "Failed to load profile details.");
       } finally {
@@ -45,10 +45,11 @@ const ProfilePage = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      {/* Pass the state object 'profile' into the 'userData' prop.
-        Your ProfileCard will destructure this automatically! 
-      */}
-      <ProfileCard userData={profile} />
+
+      <>
+        <ProfileCard userData={profile} />
+      </>
+
     </div>
   );
 };

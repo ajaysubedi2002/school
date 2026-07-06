@@ -1,17 +1,49 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { EMPTY_FORM } from "../constants/courseConstants";
+import { authFetch } from "../api/apiClient";
 
 export default function CourseForm({ initial = EMPTY_FORM, onSubmit, onCancel, loading }) {
+  const [courseCode, setCourseCode] = useState(initial.course_code ?? "");
   const [title, setTitle] = useState(initial.title ?? "");
   const [description, setDescription] = useState(initial.description ?? "");
-  const [file, setFile] = useState(null); // actual File object
-  const [semester, setSemester] = useState(null); // actual File object
-  const [faculty, setFaculty] = useState(null); // actual File object
+  const [department, setDepartment] = useState(initial.department ?? "");
+  const [semester, setSemester] = useState(initial.semester ?? "");
+  const [creditHours, setCreditHours] = useState(initial.credit_hours ?? 3);
 
+  const [departments, setDepartments] = useState([]);
+  const [departmentsLoading, setDepartmentsLoading] = useState(true);
   const [errors, setErrors] = useState({});
+
+
+  // Fetch departments for the dropdown
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadDepartments() {
+      try {
+        const res = await authFetch("/api/departments/");
+        if (!res.ok) throw new Error("Failed to load departments");
+        const data = await res.json();
+        if (!cancelled) setDepartments(data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (!cancelled) setDepartmentsLoading(false);
+      }
+    }
+
+    loadDepartments();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const validate = () => {
     const newErrors = {};
+
+    if (!courseCode.trim()) {
+      newErrors.course_code = "Course code is required";
+    }
 
     if (!title.trim()) {
       newErrors.title = "Title is required";
@@ -23,41 +55,57 @@ export default function CourseForm({ initial = EMPTY_FORM, onSubmit, onCancel, l
       newErrors.description = "Description is required";
     }
 
+    if (!department) {
+      newErrors.department = "Please select a department";
+    }
+
     if (!semester) {
       newErrors.semester = "Please select a semester";
     }
 
-    if (!faculty) {
-      newErrors.faculty = "Please select a faculty";
-    }
-
-    if (!file && !initial.file) {
-      newErrors.file = "Please upload a file";
+    if (!creditHours || Number(creditHours) <= 0) {
+      newErrors.credit_hours = "Credit hours must be a positive number";
     }
 
     setErrors(newErrors);
 
     return Object.keys(newErrors).length === 0;
   };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!validate()) return;
-    const formData = new FormData();
 
-    formData.append("title", title);
-    formData.append("description", description);
-    formData.append("faculty", faculty);
-    formData.append("semester", semester);
+    // Course has no file field — send plain JSON, not FormData,
+    // unless you add a file/attachment field to the model + serializer.
+    const payload = {
+      course_code: courseCode.trim(),
+      title,
+      description,
+      department: Number(department),
+      semester: Number(semester),
+      credit_hours: Number(creditHours),
+    };
 
-    if (file) {
-      formData.append("file", file);
-    }
-
-    onSubmit(formData);
+    onSubmit(payload);
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+
+      {/* Course Code */}
+      <div>
+        <label className="block text-sm text-gray-600 mb-1">Course Code</label>
+        <input
+          required
+          value={courseCode}
+          onChange={(e) => setCourseCode(e.target.value)}
+          placeholder="CS101"
+          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm
+            focus:outline-none focus:ring-2 focus:ring-indigo-400"
+        />
+        {errors.course_code && <p className="text-red-500 text-xs mt-1">{errors.course_code}</p>}
+      </div>
 
       {/* Title */}
       <div>
@@ -86,18 +134,56 @@ export default function CourseForm({ initial = EMPTY_FORM, onSubmit, onCancel, l
         />
         {errors.description && <p className="text-red-500 text-xs mt-1">{errors.description}</p>}
       </div>
+
+      {/* Department */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Department
+        </label>
+
+        <select
+          required
+          value={department}
+          onChange={(e) => setDepartment(e.target.value)}
+          disabled={departmentsLoading}
+          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white
+            focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400
+            transition-colors disabled:opacity-50"
+        >
+          <option value="">
+            {departmentsLoading ? "Loading departments…" : "Select Department"}
+          </option>
+          {departments.map((dept) => (
+            <option key={dept.id} value={dept.id}>
+              {dept.name}
+            </option>
+          ))}
+        </select>
+
+        <p className="mt-1 text-xs text-gray-500">
+          Choose the department this course belongs to.
+        </p>
+        {errors.department && <p className="text-red-500 text-xs mt-1">{errors.department}</p>}
+      </div>
+
+      
+
+      {/* Semester */}
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">
           Semester
         </label>
 
+
+        
+
         <select
           required
           value={semester}
-          onChange={(e) => setSemester(Number(e.target.value))}
+          onChange={(e) => setSemester(e.target.value)}
           className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white
-      focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400
-      transition-colors"
+            focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400
+            transition-colors"
         >
           <option value="">Select Semester</option>
           <option value={1}>First Semester</option>
@@ -111,58 +197,24 @@ export default function CourseForm({ initial = EMPTY_FORM, onSubmit, onCancel, l
         </select>
 
         <p className="mt-1 text-xs text-gray-500">
-          Select the semester for this course content.
+          Select the semester for this course.
         </p>
         {errors.semester && <p className="text-red-500 text-xs mt-1">{errors.semester}</p>}
-
       </div>
 
+      {/* Credit Hours */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
-          Faculty
-        </label>
-
-        <select
-          required
-          value={faculty}
-          onChange={(e) => setFaculty(e.target.value)}
-          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white
-      focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400
-      transition-colors"
-        >
-          <option value="">Select Faculty</option>
-          <option value="CS">Computer Science</option>
-          <option value="EE">Electrical Engineering</option>
-          <option value="ME">Mechanical Engineering</option>
-          <option value="BA">Business Administration</option>
-        </select>
-
-        <p className="mt-1 text-xs text-gray-500">
-          Choose the faculty this course material belongs to.
-        </p>
-        {errors.faculty && <p className="text-red-500 text-xs mt-1">{errors.faculty}</p>}
-      </div>
-
-
-      {/* File upload */}
-      <div>
-        <label className="block text-sm text-gray-600 mb-1">
-          File {initial.file && <span className="text-gray-400">(leave empty to keep existing)</span>}
-        </label>
+        <label className="block text-sm text-gray-600 mb-1">Credit Hours</label>
         <input
-          type="file"
-          onChange={(e) => setFile(e.target.files[0] ?? null)}
-          className="w-full text-sm text-gray-600 border border-gray-200 rounded-lg px-3 py-2
-            file:mr-3 file:py-1 file:px-3 file:rounded file:border-0
-            file:text-xs file:font-medium file:bg-indigo-50 file:text-indigo-700
-            hover:file:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+          type="number"
+          min={1}
+          required
+          value={creditHours}
+          onChange={(e) => setCreditHours(e.target.value)}
+          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm
+            focus:outline-none focus:ring-2 focus:ring-indigo-400"
         />
-        {/* Show existing file name when editing */}
-        {initial.file && !file && (
-          <p className="text-xs text-gray-400 mt-1 truncate">
-            Current: {initial.file}
-          </p>
-        )}
+        {errors.credit_hours && <p className="text-red-500 text-xs mt-1">{errors.credit_hours}</p>}
       </div>
 
       {/* Actions */}
@@ -183,7 +235,6 @@ export default function CourseForm({ initial = EMPTY_FORM, onSubmit, onCancel, l
           {loading ? "Saving…" : "Save"}
         </button>
       </div>
-
 
     </form>
   );

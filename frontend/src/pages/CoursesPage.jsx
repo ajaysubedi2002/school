@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+
 
 import { fetchAllCourses, createCourse, updateCourse, deleteCourse } from "../api/courseApi";
 import { FILTER_TABS, EMPTY_FORM }  from "../constants/courseConstants";
@@ -111,7 +113,7 @@ export default function CoursesPage() {
             <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white text-sm font-bold">
               C
             </div>
-            <span className="font-semibold text-gray-900">Course Manager</span>
+            <span className="font-semibold text-gray-900">Course </span>
           </div>
 
           {/* Search */}
