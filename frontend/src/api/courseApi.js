@@ -32,3 +32,10 @@ export async function deleteCourse(id) {
   const res = await authFetch(`/api/courses/${id}/`, { method: "DELETE" });
   if (!res.ok) throw new Error("Failed to delete course");
 }
+
+export async function fetchcoursecontent(id){
+  const res = await authFetch(`/api/courses/content/${id}/`);
+  if (!res.ok) throw new Error("Failed to fetch courses content ");
+  const data = await res.json();
+  return Array.isArray(data) ? data : (data.results ?? []);
+}

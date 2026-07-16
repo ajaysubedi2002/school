@@ -4,6 +4,7 @@ import Signup from "./pages/Signup";
 import Dashboard from "./pages/Dashboard";
 import ProfilePage from "./pages/ProfilePage";
 import CoursesPage from "./pages/CoursesPage";
+import Content from "./components/CourseContent"
 
 
 export default function App() {
@@ -16,5 +17,6 @@ export default function App() {
       <Route path="/profile" element={<ProfilePage />} />
       <Route path="/courses" element={<CoursesPage />} />
     </Routes>
+
   );
 }

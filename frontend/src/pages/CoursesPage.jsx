@@ -1,7 +1,5 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-
-
 import { fetchAllCourses, createCourse, updateCourse, deleteCourse } from "../api/courseApi";
 import { FILTER_TABS, EMPTY_FORM }  from "../constants/courseConstants";
 
@@ -11,6 +9,7 @@ import DetailModal  from "../components/DetailModal";
 import Modal        from "../components/Modal";
 import Spinner      from "../components/Spinner";
 import Toast        from "../components/Toast";
+import CourseContent from "../components/CourseContent"; 
 
 export default function CoursesPage() {
   const [courses, setCourses]           = useState([]);
@@ -20,7 +19,6 @@ export default function CoursesPage() {
   const [search,  setSearch]            = useState("");
   const [filter,  setFilter]            = useState("all");
 
-  // Modal state
   const [showCreate,    setShowCreate]  = useState(false);
   const [editTarget,    setEditTarget]  = useState(null);
   const [deleteTarget,  setDeleteTarget]= useState(null);
@@ -28,7 +26,6 @@ export default function CoursesPage() {
 
   const showToast = (message, type = "success") => setToast({ message, type });
 
-  // ── Fetch ──────────────────────────────────────────────
   const loadCourses = async () => {
     setLoading(true);
     try {
@@ -43,7 +40,6 @@ export default function CoursesPage() {
 
   useEffect(() => { loadCourses(); }, []);
 
-  // ── Create ─────────────────────────────────────────────
   const handleCreate = async (form) => {
     setSaving(true);
     try {
@@ -58,7 +54,6 @@ export default function CoursesPage() {
     }
   };
 
-  // ── Edit ───────────────────────────────────────────────
   const handleEdit = async (form) => {
     setSaving(true);
     try {
@@ -73,7 +68,6 @@ export default function CoursesPage() {
     }
   };
 
-  // ── Delete ─────────────────────────────────────────────
   const handleDelete = async () => {
     setSaving(true);
     try {
@@ -88,7 +82,6 @@ export default function CoursesPage() {
     }
   };
 
-  // ── Filter + search ────────────────────────────────────
   const filtered = courses.filter((c) => {
     const matchSearch =
       c.title?.toLowerCase().includes(search.toLowerCase()) ||
@@ -100,7 +93,6 @@ export default function CoursesPage() {
   const countFor = (key) =>
     key === "all" ? courses.length : courses.filter((c) => c.content_type === key).length;
 
-  // ── Render ─────────────────────────────────────────────
   return (
     <div className="min-h-screen bg-gray-50 font-sans">
 

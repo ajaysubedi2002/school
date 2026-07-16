@@ -35,33 +35,17 @@ export default function CourseCard({ course, onEdit, onDelete, onView }) {
 
       </div>
 
-      {/* Bottom Information & Action Bar */}
-      <div className="mt-4 flex flex-col gap-3">
-        {/* Uploader Meta */}
-        {uploaderName && (
-          <div className="flex items-center gap-1.5 text-xs text-gray-400">
-            <svg className="h-3.5 w-3.5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
-            <span>
-              Uploaded by <span className="text-gray-600 font-medium">{uploaderName}</span>
-            </span>
-          </div>
-        )}
-
-        {/* Main Action Buttons Layout */}
         <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
           <button
             onClick={() => onView(course)}
             className="flex-1 text-xs font-semibold text-gray-600 hover:text-indigo-600
               py-2 rounded-lg hover:bg-indigo-50 transition border border-transparent hover:border-indigo-100"
           >
-            View more
+            Explore
           </button>
         
 
         </div>
       </div>
-    </div>
   );
 }
