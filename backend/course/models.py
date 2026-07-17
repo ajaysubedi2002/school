@@ -1,9 +1,6 @@
 from django.db import models
 from department.models import  Department
 from teacher.models import TeacherProfile
-
-
-# Create your models here.
 class Course(models.Model):
 
     class SemesterChoices(models.IntegerChoices):

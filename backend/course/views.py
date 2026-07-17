@@ -1,13 +1,15 @@
-from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView
+from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView, ListAPIView
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.exceptions import PermissionDenied
-from .models import Course, CourseContent
-from .serializers import CourseSerializer, CourseContentSerializer
-from teacher.models import TeacherProfile
 from rest_framework.permissions import IsAuthenticated
+
+from authentications.models import User
 from student.models import StudentProfile
 from teacher.models import TeacherProfile
-from authentications.models import User
+
+from .models import Course, CourseContent
+from .serializers import CourseSerializer, CourseContentSerializer
+
 
 class CourseListCreateView(ListCreateAPIView):
     serializer_class = CourseSerializer
@@ -33,7 +35,7 @@ class CourseListCreateView(ListCreateAPIView):
                 semester=student.semester,
             )
 
-        elif user.role == User.Role.TEACHER:
+        if user.role == User.Role.TEACHER:
             try:
                 teacher = user.teacher_profile
             except TeacherProfile.DoesNotExist:
@@ -41,7 +43,7 @@ class CourseListCreateView(ListCreateAPIView):
 
             return queryset.filter(teacher=teacher)
 
-        elif user.role == User.Role.ADMIN:
+        if user.role == User.Role.ADMIN:
             return queryset
 
         return Course.objects.none()
@@ -57,14 +59,46 @@ class CourseListCreateView(ListCreateAPIView):
 
         serializer.save(teacher=teacher)
 
+
+class CourseDetailView(RetrieveUpdateDestroyAPIView):
+    serializer_class = CourseSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+
+        queryset = Course.objects.select_related(
+            "department",
+            "teacher",
+            "teacher__user",
+        )
+
+        if user.role == User.Role.ADMIN:
+            return queryset
+
+        if user.role == User.Role.TEACHER:
+            teacher = TeacherProfile.objects.filter(user=user).first()
+            if teacher is None:
+                return Course.objects.none()
+            return queryset.filter(teacher=teacher)
+
+        return Course.objects.none()
+
+
 class CourseContentListCreateView(ListCreateAPIView):
     """
     GET:  List all courses.
     POST: Create a new course.
     """
     queryset = CourseContent.objects.all()
-    serializer_class = CourseContentSerializer 
+    serializer_class = CourseContentSerializer
 
+
+class CourseContentByCourseView(ListAPIView):
+    serializer_class = CourseContentSerializer
+
+    def get_queryset(self):
+        return CourseContent.objects.filter(course_id=self.kwargs["course_id"])
 
 
 class CourseContentUploadView(ListCreateAPIView):
@@ -82,6 +116,7 @@ class CourseContentUploadView(ListCreateAPIView):
         if self.request.user.is_authenticated:
             teacher = TeacherProfile.objects.filter(user=self.request.user).first()
         serializer.save(uploaded_by=teacher)
+
 
 class CourseContentDetailView(RetrieveUpdateDestroyAPIView):
     """

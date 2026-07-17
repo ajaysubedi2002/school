@@ -5,17 +5,19 @@ import Dashboard from "./pages/Dashboard";
 import ProfilePage from "./pages/ProfilePage";
 import CoursesPage from "./pages/CoursesPage";
 import Content from "./components/CourseContent"
+import CourseContentPage from "./components/CourseContentPage";
 
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/"       element={<Navigate to="/login" replace />} />
-      <Route path="/login"  element={<Login />} />
+      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/profile" element={<ProfilePage />} />
       <Route path="/courses" element={<CoursesPage />} />
+      <Route path="/courses/:courseId" element={<CourseContentPage />} />
     </Routes>
 
   );

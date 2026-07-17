@@ -14,7 +14,6 @@ export default function CourseForm({ initial = EMPTY_FORM, onSubmit, onCancel, l
   const [departmentsLoading, setDepartmentsLoading] = useState(true);
   const [errors, setErrors] = useState({});
 
-
   // Fetch departments for the dropdown
   useEffect(() => {
     let cancelled = false;
@@ -76,8 +75,6 @@ export default function CourseForm({ initial = EMPTY_FORM, onSubmit, onCancel, l
     e.preventDefault();
     if (!validate()) return;
 
-    // Course has no file field — send plain JSON, not FormData,
-    // unless you add a file/attachment field to the model + serializer.
     const payload = {
       course_code: courseCode.trim(),
       title,

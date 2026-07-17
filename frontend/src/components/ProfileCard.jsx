@@ -1,7 +1,6 @@
 import React from 'react';
 
 const ProfileCard = ({ userData }) => {
-  // Fallback state if data hasn't loaded yet
   if (!userData) return <div className="text-center p-4">Loading profile...</div>;
 
   const { id, first_name, last_name, email, phone_number, role, profile } = userData;

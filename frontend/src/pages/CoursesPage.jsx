@@ -1,30 +1,50 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
 import { fetchAllCourses, createCourse, updateCourse, deleteCourse } from "../api/courseApi";
-import { FILTER_TABS, EMPTY_FORM }  from "../constants/courseConstants";
+import { FILTER_TABS } from "../constants/courseConstants";
+import { fetchProfile } from "../api/profile";
 
-import CourseCard   from "../components/CourseCard";
-import CourseForm   from "../components/CourseForm";
-import DetailModal  from "../components/DetailModal";
-import Modal        from "../components/Modal";
-import Spinner      from "../components/Spinner";
-import Toast        from "../components/Toast";
-import CourseContent from "../components/CourseContent"; 
+import CourseCard from "../components/CourseCard";
+import CourseForm from "../components/CourseForm";
+import DetailModal from "../components/DetailModal";
+import Modal from "../components/Modal";
+import Spinner from "../components/Spinner";
+import Toast from "../components/Toast";
 
 export default function CoursesPage() {
-  const [courses, setCourses]           = useState([]);
-  const [loading, setLoading]           = useState(true);
-  const [saving,  setSaving]            = useState(false);
-  const [toast,   setToast]             = useState(null);
-  const [search,  setSearch]            = useState("");
-  const [filter,  setFilter]            = useState("all");
+  const [userData, setUserData] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileError, setProfileError] = useState(null);
 
-  const [showCreate,    setShowCreate]  = useState(false);
-  const [editTarget,    setEditTarget]  = useState(null);
-  const [deleteTarget,  setDeleteTarget]= useState(null);
-  const [viewTarget,    setViewTarget]  = useState(null);
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+
+  const [showCreate, setShowCreate] = useState(false);
+  const [editTarget, setEditTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [viewTarget, setViewTarget] = useState(null);
 
   const showToast = (message, type = "success") => setToast({ message, type });
+
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        setProfileLoading(true);
+        const data = await fetchProfile();
+        setUserData(data);
+        setProfileError(null);
+      } catch (error) {
+        setProfileError(error.message || "Failed to load profile.");
+      } finally {
+        setProfileLoading(false);
+      }
+    };
+
+    loadProfile();
+  }, []);
 
   const loadCourses = async () => {
     setLoading(true);
@@ -39,6 +59,18 @@ export default function CoursesPage() {
   };
 
   useEffect(() => { loadCourses(); }, []);
+
+  if (profileLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <Spinner />
+      </div>
+    );
+  }
+
+  // Determine user permissions based on API role response
+  const role = userData?.role;
+  const isTeacher = role?.toUpperCase() === "TEACHER";
 
   const handleCreate = async (form) => {
     setSaving(true);
@@ -105,7 +137,7 @@ export default function CoursesPage() {
             <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white text-sm font-bold">
               C
             </div>
-            <span className="font-semibold text-gray-900">Course </span>
+            <span className="font-semibold text-gray-900">Course</span>
           </div>
 
           {/* Search */}
@@ -117,14 +149,16 @@ export default function CoursesPage() {
               focus:outline-none focus:ring-2 focus:ring-indigo-400"
           />
 
-          {/* New button */}
-          <button
-            onClick={() => setShowCreate(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white
+          {/* Only show 'New content' top actions button to Teachers */}
+          {isTeacher && (
+            <button
+              onClick={() => setShowCreate(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white
               text-sm font-medium rounded-lg hover:bg-indigo-700 transition"
-          >
-            <span className="text-lg leading-none">+</span> New content
-          </button>
+            >
+              <span className="text-lg leading-none">+</span> New content
+            </button>
+          )}
         </div>
       </header>
 
@@ -136,11 +170,10 @@ export default function CoursesPage() {
             <button
               key={key}
               onClick={() => setFilter(key)}
-              className={`rounded-xl p-3 text-left transition border ${
-                filter === key
+              className={`rounded-xl p-3 text-left transition border ${filter === key
                   ? "bg-indigo-600 border-indigo-600 text-white"
                   : "bg-white border-gray-100 text-gray-600 hover:border-indigo-200"
-              }`}
+                }`}
             >
               <p className={`text-2xl font-bold ${filter === key ? "text-white" : "text-gray-900"}`}>
                 {countFor(key)}
@@ -171,8 +204,9 @@ export default function CoursesPage() {
               <CourseCard
                 key={course.id}
                 course={course}
-                onEdit={setEditTarget}
-                onDelete={setDeleteTarget}
+                role={isTeacher ? "teacher" : "student"}
+                onEdit={isTeacher ? setEditTarget : undefined}
+                onDelete={isTeacher ? setDeleteTarget : undefined}
                 onView={setViewTarget}
               />
             ))}
@@ -181,7 +215,6 @@ export default function CoursesPage() {
       </main>
 
       {/* ── Modals ── */}
-
       {showCreate && (
         <Modal title="Add new course content" onClose={() => setShowCreate(false)}>
           <CourseForm

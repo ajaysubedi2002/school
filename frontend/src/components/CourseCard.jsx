@@ -1,17 +1,20 @@
 import { STATUS_COLORS } from "../constants/courseConstants";
+import { useNavigate } from "react-router-dom";
 
-export default function CourseCard({ course, onEdit, onDelete, onView }) {
+export default function CourseCard({ course, onEdit, onDelete, onView, role = "student" }) {
   const badge = STATUS_COLORS[course.content_type] ?? "bg-gray-100 text-gray-700";
-  const uploaderName = course.uploaded_by?.user?.username ?? course.uploaded_by;
+  const navigate = useNavigate();
 
-  // Extract a clean file name from the URL or fall back to a generic name
-  const getFileName = (url) => {
-    if (!url) return "";
-    try {
-      const decodedUrl = decodeURIComponent(url);
-      return decodedUrl.substring(decodedUrl.lastIndexOf("/") + 1).split("?")[0] || "Attached File";
-    } catch {
-      return "Attached File";
+  // Helper boolean to keep conditions clean
+  const isTeacher = role === "teacher";
+
+  const handleAction = () => {
+    if (isTeacher) {
+      // Teachers go to the content manager/upload page
+      navigate(`/courses/${course.id}/upload`);
+    } else {
+      // Students go to the standard course viewing page
+      navigate(`/courses/${course.id}`);
     }
   };
 
@@ -20,7 +23,7 @@ export default function CourseCard({ course, onEdit, onDelete, onView }) {
       hover:shadow-lg hover:border-indigo-200 transition-all duration-200 flex flex-col justify-between min-h-55"
     >
       <div className="flex flex-col gap-3">
-        {/* Top: Title + Badge */}
+        {/* Top: Title + Description */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
             <h3 className="font-semibold text-gray-900 text-base leading-snug truncate group-hover:text-indigo-600 transition-colors">
@@ -30,22 +33,44 @@ export default function CourseCard({ course, onEdit, onDelete, onView }) {
               {course.description || "No description provided."}
             </p>
           </div>
+          
+          {/* Optional: Visually dynamic content type badge */}
+          <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${badge}`}>
+            {course.content_type || "General"}
+          </span>
         </div>
-
-
       </div>
 
-        <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
-          <button
-            onClick={() => onView(course)}
-            className="flex-1 text-xs font-semibold text-gray-600 hover:text-indigo-600
-              py-2 rounded-lg hover:bg-indigo-50 transition border border-transparent hover:border-indigo-100"
-          >
-            Explore
-          </button>
+      {/* Bottom Action Area */}
+      <div className="flex flex-col gap-2 pt-4 border-t border-gray-100">
         
+        {/* Render Edit/Delete controls ONLY if the user is verified as a teacher */}
+        {isTeacher && (
+          <div className="flex gap-2 justify-end mb-1">
+            <button
+              onClick={() => onEdit?.(course)}
+              className="text-xs font-medium text-gray-600 hover:text-indigo-600 px-2 py-1 rounded transition hover:bg-gray-50"
+            >
+              Edit
+            </button>
+            <button
+              onClick={() => onDelete?.(course)}
+              className="text-xs font-medium text-red-500 hover:text-red-700 px-2 py-1 rounded transition hover:bg-red-50"
+            >
+              Delete
+            </button>
+          </div>
+        )}
 
-        </div>
+        {/* Dynamic button changes text and destination based on role */}
+        <button
+          onClick={handleAction}
+          className="flex-1 text-xs font-semibold text-gray-600 hover:text-indigo-600
+            py-2 rounded-lg hover:bg-indigo-50 transition border border-transparent hover:border-indigo-100"
+        >
+          {isTeacher ? "Upload Content" : "Explore"}
+        </button>
       </div>
+    </div>
   );
 }
