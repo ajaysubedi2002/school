@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { fetchAllCourses, createCourse, updateCourse, deleteCourse } from "../api/courseApi";
+import { fetchAllCourses, createCourse, updateCourse, deleteCourse, uploadCourseContent} from "../api/courseApi";
 import { FILTER_TABS } from "../constants/courseConstants";
 import { fetchProfile } from "../api/profile";
 
@@ -114,6 +114,37 @@ export default function CoursesPage() {
     }
   };
 
+// const handleViewCoursecontent = async(courseId)=>{
+
+
+
+// }
+
+const handleSubmitContent = async (courseId, formData) => {
+  setSaving(true);
+
+  try {
+    const file = formData.get("file");
+    const title = formData.get("title");
+    const description = formData.get("description");
+
+    await uploadCourseContent(courseId, file, {
+      title,
+      description,
+    });
+
+    showToast("Course material uploaded successfully.");
+
+    loadCourses();
+  } catch (err) {
+    console.error(err);
+    showToast(err.message || "Failed to upload course material.", "error");
+    throw err;
+  } finally {
+    setSaving(false);
+  }
+};
+
   const filtered = courses.filter((c) => {
     const matchSearch =
       c.title?.toLowerCase().includes(search.toLowerCase()) ||
@@ -171,8 +202,8 @@ export default function CoursesPage() {
               key={key}
               onClick={() => setFilter(key)}
               className={`rounded-xl p-3 text-left transition border ${filter === key
-                  ? "bg-indigo-600 border-indigo-600 text-white"
-                  : "bg-white border-gray-100 text-gray-600 hover:border-indigo-200"
+                ? "bg-indigo-600 border-indigo-600 text-white"
+                : "bg-white border-gray-100 text-gray-600 hover:border-indigo-200"
                 }`}
             >
               <p className={`text-2xl font-bold ${filter === key ? "text-white" : "text-gray-900"}`}>
@@ -207,6 +238,7 @@ export default function CoursesPage() {
                 role={isTeacher ? "teacher" : "student"}
                 onEdit={isTeacher ? setEditTarget : undefined}
                 onDelete={isTeacher ? setDeleteTarget : undefined}
+                onSubmitContent={handleSubmitContent}
                 onView={setViewTarget}
               />
             ))}

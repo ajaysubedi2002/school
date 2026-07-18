@@ -25,7 +25,6 @@ export default function Signup() {
 
   const domainRegex = /^[a-zA-Z0-9._%+-]+@bright\.angels\.com$/i;
 
-  // ── Fetch available departments from backend on mount ──────────────────────
   useEffect(() => {
     const fetchDepartments = async () => {
       try {
@@ -42,7 +41,6 @@ export default function Signup() {
     fetchDepartments();
   }, []);
 
-  // ── Validation ─────────────────────────────────────────────────────────────
   const validate = () => {
     const e = {};
     if (!firstName.trim())               e.firstName = "First name is required";
@@ -67,7 +65,6 @@ export default function Signup() {
     return Object.keys(e).length === 0;
   };
 
-  // ── Submit ─────────────────────────────────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault();
     setServerError("");
@@ -80,7 +77,7 @@ export default function Signup() {
       first_name:   firstName.trim(),
       last_name:    lastName.trim(),
       phone_number: phone.trim(),
-      class_input:  classInput,   // backend resolves dept + faculty from this
+      class_input:  classInput,   
       semester:     Number(semester),
     };
     setLoading(true);

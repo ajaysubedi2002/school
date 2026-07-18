@@ -6,6 +6,9 @@ import ProfilePage from "./pages/ProfilePage";
 import CoursesPage from "./pages/CoursesPage";
 import Content from "./components/CourseContent"
 import CourseContentPage from "./components/CourseContentPage";
+import ContentForm from "./components/ContentForm";
+import CourseCard from "./components/CourseCard";
+import Spinner from "./components/Spinner";
 
 
 export default function App() {
@@ -17,7 +20,7 @@ export default function App() {
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/profile" element={<ProfilePage />} />
       <Route path="/courses" element={<CoursesPage />} />
-      <Route path="/courses/:courseId" element={<CourseContentPage />} />
+      <Route path="/courses/:courseId" element={<CourseConntentPage />} />
     </Routes>
 
   );

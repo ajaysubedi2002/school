@@ -8,7 +8,7 @@ export default function CourseForm({ initial = EMPTY_FORM, onSubmit, onCancel, l
   const [description, setDescription] = useState(initial.description ?? "");
   const [department, setDepartment] = useState(initial.department ?? "");
   const [semester, setSemester] = useState(initial.semester ?? "");
-  const [creditHours, setCreditHours] = useState(initial.credit_hours ?? 3);
+  const [creditHours, setCreditHours] = useState(initial.credit_hours ?? 4);
 
   const [departments, setDepartments] = useState([]);
   const [departmentsLoading, setDepartmentsLoading] = useState(true);
@@ -162,18 +162,11 @@ export default function CourseForm({ initial = EMPTY_FORM, onSubmit, onCancel, l
         </p>
         {errors.department && <p className="text-red-500 text-xs mt-1">{errors.department}</p>}
       </div>
-
-      
-
       {/* Semester */}
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">
           Semester
         </label>
-
-
-        
-
         <select
           required
           value={semester}
