@@ -7,9 +7,9 @@ class UserManager(BaseUserManager):
         if not email:
             raise ValueError("The Email field must be set")
         email = self.normalize_email(email)
-        extra_fields.setdefault("username", email)
+        username = extra_fields.pop("username", None) or email
         extra_fields.setdefault("is_active", True)
-        user = self.model(username=extra_fields["username"], email=email, **extra_fields)
+        user = self.model(username=username, email=email, **extra_fields)
         user.set_password(password)
         user.save(using=self._db)
         return user

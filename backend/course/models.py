@@ -55,9 +55,6 @@ class Course(models.Model):
     def __str__(self):
         return f"{self.course_code} - {self.title}"
     
-
-
-
 class CourseContent(models.Model):
 
     course = models.ForeignKey(
@@ -76,7 +73,7 @@ class CourseContent(models.Model):
 
     file = models.FileField(
         upload_to="course_materials/"
-    )
+    )   
 
     uploaded_by = models.ForeignKey(
         TeacherProfile,
