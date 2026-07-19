@@ -114,11 +114,7 @@ export default function CoursesPage() {
     }
   };
 
-// const handleViewCoursecontent = async(courseId)=>{
 
-
-
-// }
 
 const handleSubmitContent = async (courseId, formData) => {
   setSaving(true);
