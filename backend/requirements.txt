@@ -1,0 +1,8 @@
+Django
+djangorestframework
+djangorestframework_simplejwt
+django-cors-headers
+langchain_core
+langchain_ollama
+langgraph
+psycopg[binary]
