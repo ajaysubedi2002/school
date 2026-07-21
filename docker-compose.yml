@@ -3,18 +3,15 @@ services:
     image: postgres:16-alpine
     container_name: postgres-db
     restart: unless-stopped
-
     env_file:
       - ./.env
     volumes:
       - postgres_data:/var/lib/postgresql/data
-
     healthcheck:
-      test: ["CMD-SHELL","pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 5s
       retries: 5
-
     networks:
       - app-network
 
@@ -23,62 +20,71 @@ services:
     build:
       context: ./backend
       dockerfile: Docker/Dockerfile
-
     command: >
       sh -c "python manage.py migrate &&
              python manage.py runserver 0.0.0.0:8000"
-
     env_file:
-      - ./backend/.env
-
+      - ./.env
     volumes:
       - ./backend:/app
-
     ports:
       - "8000:8000"
-
     depends_on:
       db:
         condition: service_healthy
-
     restart: unless-stopped
-
     networks:
       - app-network
+  
+  ollama:
+    image: ollama/ollama
+    container_name: ollama
+    env_file:
+      - ./.env
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    volumes:
+      - ollama-data:/root/.ollama
+      - ./backend/Docker/ollama-entrypoint.sh:/entrypoint.sh
+    ports:
+      - "11435:11434"
+    restart: always
+    networks:
+      - app-network
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - OLLAMA_NUM_GPU_LAYERS=35   
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
 
   frontend:
     container_name: react-frontend
     build:
       context: ./frontend
       dockerfile: Docker/Dockerfile
-
-
     volumes:
       - ./frontend:/app
       - /app/node_modules
-
     env_file:
-      - ./frontend/.env
-
+      - ./.env
     environment:
       CHOKIDAR_USEPOLLING: "true"
-
     ports:
-      - "3000:3000"
-
+      - "5173:5173"
     depends_on:
       - backend
-
     restart: unless-stopped
-
     networks:
       - app-network
 
 volumes:
   postgres_data:
-    name: postgres_data
+  ollama-data:
 
 networks:
   app-network:
-    name: fullstack-network
     driver: bridge
