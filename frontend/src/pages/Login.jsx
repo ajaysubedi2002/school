@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-
-const BASE = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
+import { API_BASE } from "../api/apiClient";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -16,7 +15,7 @@ export default function Login() {
     setError("");
     setLoading(true);
     try {
-      const res = await fetch(`${BASE}/api/login/`, {
+      const res = await fetch(`${API_BASE}/api/login/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),

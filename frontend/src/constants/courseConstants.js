@@ -1,4 +1,6 @@
-export const API_BASE = "http://localhost:8000";
+import { API_BASE } from "../api/apiClient";
+
+export { API_BASE };
 export const PROFILE_API = `${API_BASE}/api/me`;
 
 export const CONTENT_TYPES = ["document", "video", "quiz", "assignment"];

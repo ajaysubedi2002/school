@@ -6,6 +6,7 @@ import Dashboard from "./pages/Dashboard";
 import ProfilePage from "./pages/ProfilePage";
 import CoursesPage from "./pages/CoursesPage";
 import CourseContentPage from "./components/CourseContentPage";
+import ChatbotPage from "./pages/ChatbotPage";
 
 export default function App() {
   return (
@@ -14,6 +15,7 @@ export default function App() {
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path = "/bot" element = {<ChatbotPage/>}/>
 
       {/* Pages WITH navbar */}
       <Route element={<Layout />}>

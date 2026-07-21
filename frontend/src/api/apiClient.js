@@ -1,4 +1,4 @@
-export const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
+export const API_BASE = import.meta.env.VITE_API_BASE ;
 
 async function safeJson(res) {
   try { return await res.json(); } catch { return null; }
@@ -9,7 +9,7 @@ let refreshPromise = null;
 export async function refreshAccessToken() {
   if (refreshPromise) return refreshPromise; // reuse in-flight refresh
 
-  refeshPromisre = (async () => {
+  refreshPromise = (async () => {
     const refresh = localStorage.getItem("refresh");
     if (!refresh) throw new Error("No refresh token available");
 

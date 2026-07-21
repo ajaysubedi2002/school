@@ -1,8 +1,8 @@
- const BASE = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
+import { API_BASE } from "./apiClient";
 
 
 export async function loginApi({ email, password }) {
-  const res = await fetch(`${BASE}/api/login/`, {
+  const res = await fetch(`${API_BASE}/api/login/`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     // Always send 'email' here because that is your USERNAME_FIELD
@@ -26,7 +26,7 @@ export async function registerStudentApi(formData) {
 
   };
 
-  const res = await fetch(`${BASE}/api/register/student/`, {
+  const res = await fetch(`${API_BASE}/api/register/student/`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -37,7 +37,7 @@ export async function registerStudentApi(formData) {
 }
 
 export async function logoutApi({ access, refresh }) {
-  await fetch(`${BASE}/api/logout/`, {
+  await fetch(`${API_BASE}/api/logout/`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

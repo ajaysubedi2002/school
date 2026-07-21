@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-
-const BASE = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
+import { API_BASE } from "../api/apiClient";
 
 export default function Signup() {
   const navigate = useNavigate();
@@ -28,7 +27,7 @@ export default function Signup() {
   useEffect(() => {
     const fetchDepartments = async () => {
       try {
-        const res = await fetch(`${BASE}/api/departments/`);
+        const res = await fetch(`${API_BASE}/api/departments/`);
         if (!res.ok) throw new Error("Failed to load departments");
         const data = await res.json();
         setDepartments(data);
@@ -82,7 +81,7 @@ export default function Signup() {
     };
     setLoading(true);
     try {
-      const res = await fetch(`${BASE}/api/register-student/`, {
+      const res = await fetch(`${API_BASE}/api/register-student/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
