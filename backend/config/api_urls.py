@@ -8,5 +8,7 @@ urlpatterns = [
     path('', include('department.urls')),
     path('', include('course.urls')),
     path('', include('enrollment.urls')),
+    path('',include('chatbot.urls'))
+
 ]
 
