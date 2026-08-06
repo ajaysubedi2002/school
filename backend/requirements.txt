@@ -6,3 +6,5 @@ langchain_core
 langchain_ollama
 langgraph
 psycopg[binary]
+celery[redis]
+redis
