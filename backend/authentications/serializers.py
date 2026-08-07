@@ -2,6 +2,20 @@ from rest_framework import serializers
 from .models import User
 from teacher.serializers import TeacherProfileSerializer
 from student.serializers import StudentProfileSerializer
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+
+
+class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    username_field = User.USERNAME_FIELD  # explicitly use 'email'
+
+    @classmethod
+    def get_token(cls, user):
+        token = super().get_token(user)
+        # Embed useful claims so the frontend doesn't need a separate /me call
+        token["role"] = user.role
+        token["email"] = user.email
+        return token
+
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:

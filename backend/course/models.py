@@ -1,6 +1,15 @@
 from django.db import models
-from department.models import  Department
+from django.core.exceptions import ValidationError
+from department.models import Department
 from teacher.models import TeacherProfile
+
+
+def validate_pdf(value):
+    """Reject uploads that are not PDF files."""
+    if not value.name.lower().endswith(".pdf"):
+        raise ValidationError("Only PDF files are allowed.")
+    if value.size > 50 * 1024 * 1024:  # 50 MB limit
+        raise ValidationError("File size must not exceed 50 MB.")
 class Course(models.Model):
 
     class SemesterChoices(models.IntegerChoices):
@@ -72,8 +81,9 @@ class CourseContent(models.Model):
     )
 
     file = models.FileField(
-        upload_to="course_materials/"
-    )   
+        upload_to="course_materials/",
+        validators=[validate_pdf],
+    )
 
     uploaded_by = models.ForeignKey(
         TeacherProfile,
@@ -84,6 +94,13 @@ class CourseContent(models.Model):
     uploaded_at = models.DateTimeField(
         auto_now_add=True
     )
+
+    @property
+    def file_url(self):
+        """Return the public MinIO URL for this file."""
+        if self.file:
+            return self.file.url
+        return None
 
     def __str__(self):
         return self.title

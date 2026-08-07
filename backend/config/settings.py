@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'storages',
     'authentications',
     "teacher.apps.TeacherConfig",
     "department",
@@ -165,3 +166,35 @@ CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", "redis://redis:6379/0
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
+
+MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT", "minio:9000")
+MINIO_ACCESS_KEY = os.getenv("MINIO_ROOT_USER", "minioadmin")
+MINIO_SECRET_KEY = os.getenv("MINIO_ROOT_PASSWORD", "minioadmin")
+MINIO_BUCKET_NAME = os.getenv("MINIO_BUCKET_NAME", "school-media")
+MINIO_USE_HTTPS = os.getenv("MINIO_USE_HTTPS", "0") == "1"
+
+STORAGES = {
+    "default": {
+        "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
+        "OPTIONS": {
+            "bucket_name": MINIO_BUCKET_NAME,
+            "endpoint_url": f"{'https' if MINIO_USE_HTTPS else 'http'}://{MINIO_ENDPOINT}",
+            "access_key": MINIO_ACCESS_KEY,
+            "secret_key": MINIO_SECRET_KEY,
+            "region_name": "us-east-1",   # MinIO ignores this but boto3 requires a value
+            "default_acl": "public-read",
+            "querystring_auth": False,     # serve files without signed URLs
+            "file_overwrite": False,       # keep original filename on collision
+            # Build public URLs through nginx (/files/...) so browsers can reach them.
+            # The nginx /files/ location proxies to minio:9000/school-media/
+            "custom_domain": os.getenv("MINIO_PUBLIC_HOST", "localhost/files"),
+            "url_protocol": "http:",
+            "object_parameters": {
+                "CacheControl": "max-age=86400",
+            },
+        },
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}

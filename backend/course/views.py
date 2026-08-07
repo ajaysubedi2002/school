@@ -106,15 +106,19 @@ class CourseContentUploadView(ListCreateAPIView):
     GET:  List all uploaded materials.
     POST: Upload new course content (handles files via form-data).
     """
-    queryset = CourseContent.objects.all()
+    queryset = CourseContent.objects.select_related("course", "uploaded_by")
     serializer_class = CourseContentSerializer
     parser_classes = (MultiPartParser, FormParser)
+    permission_classes = [IsAuthenticated]
 
     def perform_create(self, serializer):
-        # Automatically attach the teacher if authenticated
-        teacher = None
-        if self.request.user.is_authenticated:
-            teacher = TeacherProfile.objects.filter(user=self.request.user).first()
+        if self.request.user.role != User.Role.TEACHER:
+            raise PermissionDenied("Only teachers can upload course materials.")
+
+        teacher = TeacherProfile.objects.filter(user=self.request.user).first()
+        if teacher is None:
+            raise PermissionDenied("Teacher profile not found.")
+
         serializer.save(uploaded_by=teacher)
 
 
@@ -125,6 +129,7 @@ class CourseContentDetailView(RetrieveUpdateDestroyAPIView):
     PATCH:  Partially update the details (e.g., just updating the title).
     DELETE: Delete the course content.
     """
-    queryset = CourseContent.objects.all()
+    queryset = CourseContent.objects.select_related("course", "uploaded_by")
     serializer_class = CourseContentSerializer
-    parser_classes = (MultiPartParser, FormParser)  # Keeps file modification supported
+    parser_classes = (MultiPartParser, FormParser)
+    permission_classes = [IsAuthenticated]

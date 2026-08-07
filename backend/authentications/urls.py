@@ -4,19 +4,17 @@ from .views import (
     MeAPIView,
     UserListAPIView,
     UserDetailAPIView,
-    LogoutAPIView
+    LogoutAPIView,
+    CustomTokenObtainPairView,
 )
 
-from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
-    TokenRefreshView
-)
+from rest_framework_simplejwt.views import TokenRefreshView
 
 urlpatterns = [
 
     path(
         "login/",
-        TokenObtainPairView.as_view()
+        CustomTokenObtainPairView.as_view()
     ),
 
     path(
