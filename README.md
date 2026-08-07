@@ -9,10 +9,10 @@ A full-stack school management system with an integrated AI chatbot. Built with 
 - **User Management** — Role-based accounts for Admins, Teachers, and Students with JWT authentication
 - **Department & Faculty** — Organize departments under faculties
 - **Course Management** — Create and manage courses with semester assignments, credit hours, and teacher assignments
-- **Course Materials** — Teachers can upload files and materials to their courses
+- **Course Materials** — Teachers can upload PDF files (up to 50 MB) stored in MinIO object storage
 - **Student Enrollment** — Enroll students in courses with active/completed/dropped status tracking
-- **AI Chatbot** — Conversational assistant powered by a local LLM (Ollama + LangGraph), with persistent chat session history
-- **Dockerized** — Full-stack deployment with Docker Compose including Postgres, Django, Ollama, React, and Nginx
+- **AI Chatbot** — Conversational assistant powered by a local LLM (Ollama + LangGraph), with async response dispatch via Celery and persistent chat session history
+- **Dockerized** — Full-stack deployment with Docker Compose including Postgres, Redis, MinIO, Django, Celery, Ollama, React, and Nginx
 
 ---
 
@@ -23,6 +23,8 @@ A full-stack school management system with an integrated AI chatbot. Built with 
 | Frontend | React 19, Vite 8, Tailwind CSS v4, React Router v7 |
 | Backend | Django 6, Django REST Framework, SimpleJWT |
 | AI / Chatbot | LangChain, LangGraph, Ollama (`qwen2.5`) |
+| Async Tasks | Celery, Redis 7 |
+| File Storage | MinIO (S3-compatible object storage) |
 | Database | PostgreSQL 16 |
 | Proxy | Nginx (Alpine) |
 | Infrastructure | Docker, Docker Compose |
@@ -38,10 +40,10 @@ school/
 │   ├── teacher/              # Teacher profiles
 │   ├── student/              # Student profiles
 │   ├── department/           # Faculty and department models
-│   ├── course/               # Courses and course materials
+│   ├── course/               # Courses and course materials (PDF → MinIO)
 │   ├── enrollment/           # Student-course enrollment
-│   ├── chatbot/              # AI chatbot with LangGraph agent
-│   ├── config/               # Django settings, URLs
+│   ├── chatbot/              # AI chatbot with LangGraph agent + Celery tasks
+│   ├── config/               # Django settings, URLs, Celery app
 │   └── Docker/               # Backend Dockerfile, Ollama entrypoint
 ├── frontend/                 # React + Vite frontend
 │   ├── src/
@@ -98,9 +100,20 @@ VITE_API_BASE=http://localhost:8000
 # Ollama
 OLLAMA_BASE_URL=http://ollama:11434
 CHAT_MODEL=qwen2.5:latest
+
+# MinIO object storage
+MINIO_ROOT_USER=minioadmin
+MINIO_ROOT_PASSWORD=minioadmin123
+MINIO_BUCKET_NAME=school-media
+MINIO_ENDPOINT=minio:9000
+MINIO_USE_HTTPS=0
+
+# Celery (Redis broker)
+CELERY_BROKER_URL=redis://redis:6379/0
+CELERY_RESULT_BACKEND=redis://redis:6379/0
 ```
 
-> **Important:** Change `SECRET_KEY` and `POSTGRES_PASSWORD` before deploying to production. Set `DEBUG=0` in production.
+> **Important:** Change `SECRET_KEY`, `POSTGRES_PASSWORD`, and `MINIO_ROOT_PASSWORD` before deploying to production. Set `DEBUG=0` in production.
 
 ### 3. Start the application
 
@@ -110,10 +123,13 @@ docker compose up --build
 
 This will:
 1. Start PostgreSQL and wait for it to be healthy
-2. Run Django migrations and start the development server on port `8000`
-3. Pull and start Ollama, then download the `qwen2.5` model
-4. Start the React dev server on port `5173`
-5. Start Nginx on port `80` as a reverse proxy
+2. Start Redis (Celery broker/result backend)
+3. Start MinIO and run `minio-init` to create the bucket with public-read access
+4. Run Django migrations and start the development server on port `8000`
+5. Start the Celery worker (2 concurrent workers) for async LLM tasks
+6. Pull and start Ollama, then download the `qwen2.5` model
+7. Start the React dev server on port `5173`
+8. Start Nginx on port `80` as a reverse proxy
 
 ### 4. Create a superuser
 
@@ -129,6 +145,8 @@ docker compose exec backend python manage.py createsuperuser
 | Frontend (direct) | http://localhost:5173 |
 | Backend API | http://localhost:8000/api/ |
 | Django Admin | http://localhost:8000/admin/ |
+| MinIO Console | http://localhost:9001 |
+| MinIO API | http://localhost:9000 |
 | Ollama | http://localhost:11435 |
 
 ---
@@ -154,6 +172,7 @@ All endpoints are prefixed with `/api/`.
 |---|---|---|
 | GET/POST | `/api/courses/` | List / create courses |
 | GET/PUT/DELETE | `/api/courses/<id>/` | Course detail |
+| POST | `/api/courses/<id>/materials/` | Upload PDF material (stored in MinIO) |
 
 ### Departments
 
@@ -173,17 +192,36 @@ All endpoints are prefixed with `/api/`.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/chat/` | Send a message, get a reply |
+| POST | `/api/chat/` | Dispatch message to Celery worker, returns `task_id` (202) |
+| GET | `/api/chat/status/<task_id>/` | Poll for LLM reply |
 | GET | `/api/sessions/` | List all chat sessions |
 | GET | `/api/sessions/<uuid>/` | Get a session with its messages |
 
-**Chat request body:**
+**Chat flow (async):**
+
+1. `POST /api/chat/` — saves the user message and dispatches an async Celery task:
 ```json
-{
-  "message": "What courses are available?",
-  "session_id": "optional-uuid-to-continue-a-session"
-}
+// Request
+{ "message": "What courses are available?", "session_id": "optional-uuid" }
+
+// Response 202
+{ "session_id": "uuid", "task_id": "celery-task-id" }
 ```
+
+2. `GET /api/chat/status/<task_id>/` — poll until `status` is `done` or `failed`:
+```json
+// Pending / in-progress
+{ "status": "pending" }
+{ "status": "processing" }
+
+// Done
+{ "status": "done", "reply": "Here are the available courses..." }
+
+// Failed
+{ "status": "failed", "detail": "The chatbot model is unavailable." }
+```
+
+The Celery task (`generate_chat_response`) retries up to 3 times with a 5-second backoff if the LLM call fails.
 
 ---
 
@@ -199,6 +237,11 @@ All endpoints are prefixed with `/api/`.
 - Department has many Courses
 - Course has a semester (1–8), credit hours, and an assigned Teacher
 
+### CourseContent (Course Materials)
+- PDF-only uploads (validated by extension and size, max 50 MB)
+- Files are stored in MinIO under the `course_materials/` prefix
+- `file_url` property returns the public MinIO URL served through Nginx (`/files/`)
+
 ### Enrollment
 - Links a StudentProfile to a Course
 - Status: `ACTIVE`, `COMPLETED`, `DROPPED`
@@ -207,6 +250,56 @@ All endpoints are prefixed with `/api/`.
 ### ChatSession / ChatMessage
 - Each session has a UUID that doubles as the LangGraph `thread_id`
 - Messages store role (`user` / `assistant`) and content
+- Assistant messages are persisted on the first successful `status` poll
+
+---
+
+## MinIO — File Storage
+
+Course material PDFs are stored in [MinIO](https://min.io/), an S3-compatible object storage service. Django uses `django-storages` with the `S3Boto3Storage` backend to read and write files transparently.
+
+- The `minio-init` container automatically creates the bucket (`school-media`) on first startup and sets it to public-read, so no signed URLs are required
+- Files are served publicly via Nginx at `/files/<object-path>` (Nginx proxies to `minio:9000/school-media/`)
+- The MinIO web console is available at http://localhost:9001 for browsing and managing stored objects
+
+**Key settings:**
+```env
+MINIO_ROOT_USER=minioadmin
+MINIO_ROOT_PASSWORD=minioadmin123
+MINIO_BUCKET_NAME=school-media
+MINIO_ENDPOINT=minio:9000      # internal Docker hostname
+MINIO_USE_HTTPS=0
+```
+
+---
+
+## Celery — Async Task Queue
+
+LLM inference can be slow, so chatbot responses are handled asynchronously via [Celery](https://docs.celeryq.dev/) with Redis as the broker and result backend.
+
+**Architecture:**
+```
+Client → POST /api/chat/ → Django (saves user message, dispatches task) → Redis
+                                                                              ↓
+Client ← 202 { task_id }                                              Celery Worker
+                                                                              ↓
+Client → GET /api/chat/status/<task_id>/ → Redis result  ← LLM (Ollama)
+```
+
+- The Celery worker runs as a separate `celery_worker` container with `--concurrency=2`
+- Tasks retry up to 3 times with a 5-second delay on LLM failures
+- Redis is also used as the result backend so status polling always reads from the same store
+
+**Key settings:**
+```env
+CELERY_BROKER_URL=redis://redis:6379/0
+CELERY_RESULT_BACKEND=redis://redis:6379/0
+```
+
+To view Celery worker logs:
+```bash
+docker compose logs -f celery_worker
+```
 
 ---
 
@@ -218,6 +311,7 @@ The chatbot uses [LangGraph](https://langchain-ai.github.io/langgraph/) to manag
 - `MemorySaver` checkpointer keeps conversation history in memory per `thread_id`
 - The system prompt is loaded from `backend/chatbot/prompt/systeam.txt`
 - Model and Ollama URL are configurable via environment variables (`CHAT_MODEL`, `OLLAMA_BASE_URL`)
+- The LLM call is offloaded to a Celery worker so the HTTP layer stays non-blocking
 
 To change the model, update `CHAT_MODEL` in your `.env`:
 ```env
@@ -238,6 +332,11 @@ python manage.py migrate
 python manage.py runserver
 ```
 
+Start a Celery worker (requires Redis running locally):
+```bash
+celery -A config worker --loglevel=info
+```
+
 **Frontend:**
 ```bash
 cd frontend
@@ -250,6 +349,7 @@ npm run dev
 ```bash
 # View logs for a specific service
 docker compose logs -f backend
+docker compose logs -f celery_worker
 
 # Run Django management commands
 docker compose exec backend python manage.py <command>
@@ -260,7 +360,7 @@ docker compose up --build backend
 # Stop everything
 docker compose down
 
-# Stop and remove volumes (resets database)
+# Stop and remove volumes (resets database, MinIO data, and Redis)
 docker compose down -v
 ```
 
@@ -281,6 +381,14 @@ docker compose down -v
 | `VITE_API_BASE` | Backend URL for frontend API calls | `http://localhost:8000` |
 | `OLLAMA_BASE_URL` | Ollama service URL | `http://ollama:11434` |
 | `CHAT_MODEL` | LLM model name for chatbot | `qwen2.5:latest` |
+| `MINIO_ROOT_USER` | MinIO root username | `minioadmin` |
+| `MINIO_ROOT_PASSWORD` | MinIO root password | — |
+| `MINIO_BUCKET_NAME` | MinIO bucket for file uploads | `school-media` |
+| `MINIO_ENDPOINT` | MinIO host:port (internal) | `minio:9000` |
+| `MINIO_USE_HTTPS` | Use HTTPS for MinIO (`1`/`0`) | `0` |
+| `MINIO_PUBLIC_HOST` | Public hostname for file URLs | `localhost/files` |
+| `CELERY_BROKER_URL` | Redis URL for Celery broker | `redis://redis:6379/0` |
+| `CELERY_RESULT_BACKEND` | Redis URL for Celery results | `redis://redis:6379/0` |
 
 ---
 

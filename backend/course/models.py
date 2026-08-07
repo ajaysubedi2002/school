@@ -10,6 +10,7 @@ def validate_pdf(value):
         raise ValidationError("Only PDF files are allowed.")
     if value.size > 50 * 1024 * 1024:  # 50 MB limit
         raise ValidationError("File size must not exceed 50 MB.")
+        
 class Course(models.Model):
 
     class SemesterChoices(models.IntegerChoices):
