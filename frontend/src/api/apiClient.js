@@ -1,4 +1,6 @@
-export const API_BASE = import.meta.env.VITE_API_BASE ;
+export const API_BASE = (
+  import.meta.env.VITE_API_BASE || "https://api.ajayupadhaya.com.np"
+).replace(/\/+$/, "");
 
 async function safeJson(res) {
   try { return await res.json(); } catch { return null; }

@@ -98,7 +98,7 @@ class CourseContent(models.Model):
 
     @property
     def file_url(self):
-        """Return the public MinIO URL for this file."""
+        """Return the public object URL for this file."""
         if self.file:
             return self.file.url
         return None

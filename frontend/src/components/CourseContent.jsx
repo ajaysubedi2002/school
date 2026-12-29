@@ -1,7 +1,7 @@
 import { FileText, Download, ExternalLink } from 'lucide-react';
 
 function ContentItem({ item }) {
-  // Use file_url (MinIO public URL) — fall back to item.file for backwards compat
+  // Use file_url (RustFS public URL) — fall back to item.file for backwards compat
   const fileUrl = item.file_url || item.file || null;
   const fileName = fileUrl?.split('/').pop() || 'Attachment';
 

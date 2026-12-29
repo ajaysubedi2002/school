@@ -9,10 +9,10 @@ A full-stack school management system with an integrated AI chatbot. Built with 
 - **User Management** — Role-based accounts for Admins, Teachers, and Students with JWT authentication
 - **Department & Faculty** — Organize departments under faculties
 - **Course Management** — Create and manage courses with semester assignments, credit hours, and teacher assignments
-- **Course Materials** — Teachers can upload PDF files (up to 50 MB) stored in MinIO object storage
+- **Course Materials** — Teachers can upload PDF files (up to 50 MB) stored in RustFS object storage
 - **Student Enrollment** — Enroll students in courses with active/completed/dropped status tracking
 - **AI Chatbot** — Conversational assistant powered by a local LLM (Ollama + LangGraph), with async response dispatch via Celery and persistent chat session history
-- **Dockerized** — Full-stack deployment with Docker Compose including Postgres, Redis, MinIO, Django, Celery, Ollama, React, and Nginx
+- **Dockerized** — Full-stack deployment with Docker Compose including Postgres, Redis, RustFS, Django, Celery, Ollama, React, and Nginx
 
 ---
 
@@ -24,7 +24,7 @@ A full-stack school management system with an integrated AI chatbot. Built with 
 | Backend | Django 6, Django REST Framework, SimpleJWT |
 | AI / Chatbot | LangChain, LangGraph, Ollama (`qwen2.5`) |
 | Async Tasks | Celery, Redis 7 |
-| File Storage | MinIO (S3-compatible object storage) |
+| File Storage | RustFS (S3-compatible object storage) |
 | Database | PostgreSQL 16 |
 | Proxy | Nginx (Alpine) |
 | Infrastructure | Docker, Docker Compose |
@@ -40,7 +40,7 @@ school/
 │   ├── teacher/              # Teacher profiles
 │   ├── student/              # Student profiles
 │   ├── department/           # Faculty and department models
-│   ├── course/               # Courses and course materials (PDF → MinIO)
+│   ├── course/               # Courses and course materials (PDF → RustFS)
 │   ├── enrollment/           # Student-course enrollment
 │   ├── chatbot/              # AI chatbot with LangGraph agent + Celery tasks
 │   ├── config/               # Django settings, URLs, Celery app
@@ -95,25 +95,25 @@ SECRET_KEY=your-secret-key-here
 ALLOWED_HOSTS=*
 
 # Frontend
-VITE_API_BASE=http://localhost:8000
+VITE_API_BASE=https://api.ajayupadhaya.com.np
 
 # Ollama
 OLLAMA_BASE_URL=http://ollama:11434
 CHAT_MODEL=qwen2.5:latest
 
-# MinIO object storage
-MINIO_ROOT_USER=minioadmin
-MINIO_ROOT_PASSWORD=minioadmin123
-MINIO_BUCKET_NAME=school-media
-MINIO_ENDPOINT=minio:9000
-MINIO_USE_HTTPS=0
+# RustFS S3-compatible object storage
+RUSTFS_ACCESS_KEY=schoolrustfs
+RUSTFS_SECRET_KEY=your-local-secret
+RUSTFS_BUCKET_NAME=school-media
+RUSTFS_ENDPOINT=rustfs:9000
+RUSTFS_USE_HTTPS=0
 
 # Celery (Redis broker)
 CELERY_BROKER_URL=redis://redis:6379/0
 CELERY_RESULT_BACKEND=redis://redis:6379/0
 ```
 
-> **Important:** Change `SECRET_KEY`, `POSTGRES_PASSWORD`, and `MINIO_ROOT_PASSWORD` before deploying to production. Set `DEBUG=0` in production.
+> **Important:** Change `SECRET_KEY`, `POSTGRES_PASSWORD`, and `RUSTFS_SECRET_KEY` before deploying to production. Set `DEBUG=0` in production.
 
 ### 3. Start the application
 
@@ -124,7 +124,7 @@ docker compose up --build
 This will:
 1. Start PostgreSQL and wait for it to be healthy
 2. Start Redis (Celery broker/result backend)
-3. Start MinIO and run `minio-init` to create the bucket with public-read access
+3. Start RustFS; the backend and Celery worker initialize the bucket and public-read policy
 4. Run Django migrations and start the development server on port `8000`
 5. Start the Celery worker (2 concurrent workers) for async LLM tasks
 6. Pull and start Ollama, then download the `qwen2.5` model
@@ -145,8 +145,8 @@ docker compose exec backend python manage.py createsuperuser
 | Frontend (direct) | http://localhost:5173 |
 | Backend API | http://localhost:8000/api/ |
 | Django Admin | http://localhost:8000/admin/ |
-| MinIO Console | http://localhost:9001 |
-| MinIO API | http://localhost:9000 |
+| RustFS Console | http://localhost:9001 |
+| RustFS S3 API | http://localhost:9000 |
 | Ollama | http://localhost:11435 |
 
 ---
@@ -172,7 +172,7 @@ All endpoints are prefixed with `/api/`.
 |---|---|---|
 | GET/POST | `/api/courses/` | List / create courses |
 | GET/PUT/DELETE | `/api/courses/<id>/` | Course detail |
-| POST | `/api/courses/<id>/materials/` | Upload PDF material (stored in MinIO) |
+| POST | `/api/courses/<id>/materials/` | Upload PDF material (stored in RustFS) |
 
 ### Departments
 
@@ -239,8 +239,8 @@ The Celery task (`generate_chat_response`) retries up to 3 times with a 5-second
 
 ### CourseContent (Course Materials)
 - PDF-only uploads (validated by extension and size, max 50 MB)
-- Files are stored in MinIO under the `course_materials/` prefix
-- `file_url` property returns the public MinIO URL served through Nginx (`/files/`)
+- Files are stored in RustFS under the `course_materials/` prefix
+- `file_url` property returns the public RustFS URL served through Nginx (`/files/`)
 
 ### Enrollment
 - Links a StudentProfile to a Course
@@ -254,21 +254,22 @@ The Celery task (`generate_chat_response`) retries up to 3 times with a 5-second
 
 ---
 
-## MinIO — File Storage
+## RustFS — File Storage
 
-Course material PDFs are stored in [MinIO](https://min.io/), an S3-compatible object storage service. Django uses `django-storages` with the `S3Boto3Storage` backend to read and write files transparently.
+Course material PDFs are stored in [RustFS](https://rustfs.com/), an S3-compatible object storage service. Django uses `django-storages` with the `S3Boto3Storage` backend to read and write files transparently.
 
-- The `minio-init` container automatically creates the bucket (`school-media`) on first startup and sets it to public-read, so no signed URLs are required
-- Files are served publicly via Nginx at `/files/<object-path>` (Nginx proxies to `minio:9000/school-media/`)
-- The MinIO web console is available at http://localhost:9001 for browsing and managing stored objects
+- The backend and Celery worker initialize the bucket (`school-media`) and public-read bucket policy on startup
+- Files are served publicly via Nginx at `/files/<object-path>` (Nginx proxies to `rustfs:9000/school-media/`)
+- The RustFS web console is available at http://localhost:9001 for browsing and managing stored objects
 
 **Key settings:**
 ```env
-MINIO_ROOT_USER=minioadmin
-MINIO_ROOT_PASSWORD=minioadmin123
-MINIO_BUCKET_NAME=school-media
-MINIO_ENDPOINT=minio:9000      # internal Docker hostname
-MINIO_USE_HTTPS=0
+RUSTFS_ACCESS_KEY=schoolrustfs
+RUSTFS_SECRET_KEY=your-local-secret
+RUSTFS_BUCKET_NAME=school-media
+RUSTFS_ENDPOINT=rustfs:9000    # internal Docker hostname
+RUSTFS_USE_HTTPS=0
+RUSTFS_PUBLIC_HOST=localhost/files
 ```
 
 ---
@@ -360,7 +361,7 @@ docker compose up --build backend
 # Stop everything
 docker compose down
 
-# Stop and remove volumes (resets database, MinIO data, and Redis)
+# Stop and remove volumes (resets database, RustFS data, and Redis)
 docker compose down -v
 ```
 
@@ -378,15 +379,15 @@ docker compose down -v
 | `SECRET_KEY` | Django secret key | `change-me` |
 | `DEBUG` | Django debug mode (`1`/`0`) | `0` |
 | `ALLOWED_HOSTS` | Comma-separated allowed hosts | `*` |
-| `VITE_API_BASE` | Backend URL for frontend API calls | `http://localhost:8000` |
+| `VITE_API_BASE` | Backend URL for frontend API calls | `https://api.ajayupadhaya.com.np` |
 | `OLLAMA_BASE_URL` | Ollama service URL | `http://ollama:11434` |
 | `CHAT_MODEL` | LLM model name for chatbot | `qwen2.5:latest` |
-| `MINIO_ROOT_USER` | MinIO root username | `minioadmin` |
-| `MINIO_ROOT_PASSWORD` | MinIO root password | — |
-| `MINIO_BUCKET_NAME` | MinIO bucket for file uploads | `school-media` |
-| `MINIO_ENDPOINT` | MinIO host:port (internal) | `minio:9000` |
-| `MINIO_USE_HTTPS` | Use HTTPS for MinIO (`1`/`0`) | `0` |
-| `MINIO_PUBLIC_HOST` | Public hostname for file URLs | `localhost/files` |
+| `RUSTFS_ACCESS_KEY` | RustFS access key | — |
+| `RUSTFS_SECRET_KEY` | RustFS secret key | — |
+| `RUSTFS_BUCKET_NAME` | RustFS bucket for file uploads | `school-media` |
+| `RUSTFS_ENDPOINT` | RustFS host:port (internal) | `rustfs:9000` |
+| `RUSTFS_USE_HTTPS` | Use HTTPS for RustFS (`1`/`0`) | `0` |
+| `RUSTFS_PUBLIC_HOST` | Public hostname for file URLs | `localhost/files` |
 | `CELERY_BROKER_URL` | Redis URL for Celery broker | `redis://redis:6379/0` |
 | `CELERY_RESULT_BACKEND` | Redis URL for Celery results | `redis://redis:6379/0` |
 

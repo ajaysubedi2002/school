@@ -9,7 +9,7 @@ class CourseSerializer(serializers.ModelSerializer):
 
 
 class CourseContentSerializer(serializers.ModelSerializer):
-    # Read-only URL pointing directly to the file in MinIO
+    # Read-only URL pointing directly to the file in S3-compatible storage.
     file_url = serializers.SerializerMethodField()
 
     class Meta:
@@ -20,7 +20,7 @@ class CourseContentSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['uploaded_by', 'uploaded_at', 'file_url']
         extra_kwargs = {
-            # Make `file` write-only so the raw MinIO key isn't exposed;
+            # Make `file` write-only so the raw object key isn't exposed;
             # clients should use `file_url` to access the file.
             'file': {'write_only': True, 'required': True},
         }

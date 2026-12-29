@@ -33,7 +33,8 @@ services:
       context: ./backend
       dockerfile: Docker/Dockerfile
     command: >
-      sh -c "python manage.py migrate &&
+      sh -c "python scripts/init_object_storage.py &&
+             python manage.py migrate &&
              python manage.py runserver 0.0.0.0:8000"
     env_file:
       - ./.env
@@ -46,8 +47,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio:
-        condition: service_healthy
+      rustfs:
+        condition: service_started
     restart: unless-stopped
     networks:
       - app-network
@@ -57,7 +58,9 @@ services:
     build:
       context: ./backend
       dockerfile: Docker/Dockerfile
-    command: celery -A config worker --loglevel=info --concurrency=2
+    command: >
+      sh -c "python scripts/init_object_storage.py &&
+             celery -A config worker --loglevel=info --concurrency=2"
     env_file:
       - ./.env
     volumes:
@@ -67,45 +70,31 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      rustfs:
+        condition: service_started
     restart: unless-stopped
     networks:
       - app-network
 
-  minio:
-    image: minio/minio:latest
-    container_name: minio
+  rustfs:
+    image: rustfs/rustfs:latest
+    container_name: rustfs
     restart: unless-stopped
     env_file:
       - ./.env
-    command: server /data --console-address ":9001"
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?Set RUSTFS_ACCESS_KEY in .env}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?Set RUSTFS_SECRET_KEY in .env}
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_OBS_LOGGER_LEVEL: error
+    command: ["/data"]
     volumes:
-      - minio_data:/data
+      - rustfs_data:/data
     ports:
       - "9000:9000"
       - "9001:9001"
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    networks:
-      - app-network
-
-  minio-init:
-    image: minio/mc:latest
-    container_name: minio-init
-    depends_on:
-      minio:
-        condition: service_healthy
-    env_file:
-      - ./.env
-    entrypoint: >
-      /bin/sh -c "
-      mc alias set local http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD;
-      mc mb --ignore-existing local/$$MINIO_BUCKET_NAME;
-      mc anonymous set download local/$$MINIO_BUCKET_NAME;
-      exit 0;
-      "
     networks:
       - app-network
 
@@ -164,14 +153,14 @@ services:
     depends_on:
       - frontend
       - backend
-      - minio
+      - rustfs
     networks:
       - app-network
 
 volumes:
   postgres_data:
   ollama-data:
-  minio_data:
+  rustfs_data:
 
 networks:
   app-network:
